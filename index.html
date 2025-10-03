@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neural Network HUD Monitor</title>
+    <link href="https://fonts.cdnfonts.com/css/digital-7-mono" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Digital-7 Mono', monospace;
+        }
+
+        body {
+            background-color: #0a0a12;
+            color: #ff7700;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            font-family: 'Digital-7 Mono', monospace;
+        }
+
+        .container {
+            display: flex;
+            height: 100%;
+            width: 100%;
+            border: 1px solid #ff7700;
+            box-shadow: 0 0 10px rgba(50, 17, 0, 0.5);
+        }
+
+        .panel {
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow-x: auto;
+            overflow-y: auto;
+        }
+
+        .left-panel {
+            width: 25%;
+            border-right: 1px solid #ff7700;
+        }
+
+        .center-panel {
+            width: 65%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .right-panel {
+            width: 30%;
+            border-left: 1px solid #ff7700;
+        }
+
+        .panel-title {
+            text-align: center;
+            font-size: 2.2em;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .info-item {
+            margin-bottom: 15px;
+        }
+
+        .info-label {
+            font-size: 1.5em;
+            color: #ff7700;
+        }
+
+        .info-value {
+            font-size: 2.2em;
+            text-align: center;
+            margin-top: 5px;
+        }
+
+        .progress-container {
+            margin-top: 5px;
+            background-color: #331100;
+            height: 20px;
+            border: 1px solid #ff7700;
+            position: relative;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: #ff7700;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 0.8em;
+        }
+
+        .vertical-progress {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 20px;
+        }
+
+        .vertical-progress-container {
+            height: 150px;
+            width: 30px;
+            background-color: #331100;
+            border: 1px solid #ff7700;
+            position: relative;
+            margin-top: 5px;
+        }
+
+        .vertical-progress-bar {
+            width: 100%;
+            background-color: #ff7700;
+            position: absolute;
+            bottom: 0;
+            transition: height 0.3s;
+        }
+
+        .neural-network {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        .layer {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+        }
+
+        .neuron {
+            width: 55px;
+
+            height: 55px;
+
+            /* 保持相同的高度 */
+            margin: 1px;
+            position: relative;
+            clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+            transition: all 0.2s;
+        }
+
+        .inactive {
+            background-color: rgba(128, 0, 0, 0.3);
+        }
+
+        .forward {
+            background-color: #ff7700;
+            box-shadow: 0 0 10px #ff7700;
+        }
+
+        .backward {
+            background-color: #ff0000;
+            box-shadow: 0 0 10px #ff0000;
+        }
+
+        .chart-container {
+            height: 45%;
+            margin-bottom: 10px;
+        }
+
+        .chart {
+            width: 100%;
+            height: 80%;
+            background-color: rgba(51, 17, 0, 0.5);
+            border: 1px solid #ff7700;
+            position: relative;
+        }
+
+        .chart-title {
+            text-align: center;
+            font-size: 1.5em;
+            margin-bottom: 5px;
+        }
+
+        .file-input-container {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 100;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-label {
+            background-color: #331100;
+            color: #ff7700;
+            padding: 5px 10px;
+            border: 1px solid #ff7700;
+            cursor: pointer;
+            font-size: 0.8em;
+        }
+
+        .control-panel {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 10px;
+        }
+
+        .control-button {
+            background-color: #331100;
+            color: #ff7700;
+            border: 1px solid #ff7700;
+            padding: 5px 10px;
+            cursor: pointer;
+            font-size: 0.8em;
+        }
+
+        @media (orientation: portrait) {
+            body {
+                transform: rotate(90deg);
+                transform-origin: left top;
+                width: 100vh;
+                height: 100vw;
+                overflow-x: hidden;
+                position: absolute;
+                top: 100%;
+                left: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="panel left-panel">
+            <div class="panel-title">System Status</div>
+
+            <div class="info-item">
+                <div class="info-label">Temperature</div>
+                <div class="info-value" id="temperature">-- °C</div>
+            </div>
+
+            <div class="info-item">
+                <div class="info-label">Time</div>
+                <div class="info-value" id="time">--:--:--</div>
+            </div>
+            <div style="display: flex;">
+                <div class="info-item" style="width: 50%">
+                    <div class="info-label">Accuracy</div>
+                    <div class="vertical-progress">
+                        <div class="vertical-progress-container">
+                            <div class="vertical-progress-bar" id="accuracy-bar"></div>
+                            <div class="progress-text" id="accuracy-text">0%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-item">
+                    <div class="info-label">Epochs</div>
+                    <div class="vertical-progress">
+                        <div class="vertical-progress-container">
+                            <div class="vertical-progress-bar" id="epochs-bar"></div>
+                            <div class="progress-text" id="epochs-text">0%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <button class="control-button" id="start-btn">Start Training</button>
+                <button class="control-button" id="pause-btn">Pause</button>
+                <button class="control-button" id="reset-btn">Reset</button>
+            </div>
+
+
+        </div>
+
+        <div class="panel center-panel">
+            <div class="file-input-container">
+                <input type="file" id="file-input" class="file-input" accept=".csv">
+                <label for="file-input" class="file-label" id="file-label">Load CSV</label>
+            </div>
+
+            <div class="neural-network" id="neural-network">
+                <!-- Neural network layers will be generated here -->
+            </div>
+
+        </div>
+
+        <div class="panel right-panel">
+            <div class="chart-container">
+                <div class="chart-title">Output</div>
+                <div class="chart" id="output-chart">
+                    <!-- Output chart will be drawn here -->
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">Loss</div>
+                <div class="chart" id="loss-chart">
+                    <!-- Loss chart will be drawn here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const NETWORK_STRUCTURE = [13, 8, 9, 10, 9, 8, 5, 4, 1];
+        const EPOCHS = 100;
+        const LEARNING_RATE = 0.00001;
+        const ACTIVATION_FUNCTION = 'relu';
+
+        // Global variables
+        let neuralNetwork = null;
+        let isTraining = false;
+        let currentEpoch = 0;
+        let trainingData = null;
+        let normalizedData = null;
+        let outputData = [];
+        let lossData = [];
+        let temperature = 25.0;
+        let temperatureDirection = 1;
+
+        // DOM elements
+        const temperatureElement = document.getElementById('temperature');
+        const timeElement = document.getElementById('time');
+        const accuracyBar = document.getElementById('accuracy-bar');
+        const accuracyText = document.getElementById('accuracy-text');
+        const epochsBar = document.getElementById('epochs-bar');
+        const epochsText = document.getElementById('epochs-text');
+        const neuralNetworkElement = document.getElementById('neural-network');
+        const outputChartElement = document.getElementById('output-chart');
+        const lossChartElement = document.getElementById('loss-chart');
+        const fileInput = document.getElementById('file-input');
+        const fileLabel = document.getElementById('file-label');
+        const startBtn = document.getElementById('start-btn');
+        const pauseBtn = document.getElementById('pause-btn');
+        const resetBtn = document.getElementById('reset-btn');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function () {
+            updateTime();
+            setInterval(updateTime, 1000);
+            setInterval(updateTemperature, 5000);
+
+            createNeuralNetworkVisualization();
+
+            fileInput.addEventListener('change', handleFileSelect);
+            startBtn.addEventListener('click', startTraining);
+            pauseBtn.addEventListener('click', pauseTraining);
+            resetBtn.addEventListener('click', resetTraining);
+
+            // Initialize charts
+            drawChart(outputChartElement, outputData, '#ff7700');
+            drawChart(lossChartElement, lossData, '#ff0000');
+        });
+
+        // Update time display
+        function updateTime() {
+            const now = new Date();
+            const timeString = now.toTimeString().split(' ')[0];
+            timeElement.textContent = timeString;
+        }
+
+        // Update temperature display (simulated)
+        function updateTemperature() {
+            // Simulate temperature changes
+            temperature += (Math.random() * 0.5 - 0.25) * temperatureDirection;
+
+            if (temperature > 30) temperatureDirection = -1;
+            if (temperature < 20) temperatureDirection = 1;
+
+            temperatureElement.textContent = `${temperature.toFixed(1)} °C`;
+        }
+
+        // Create neural network visualization
+        function createNeuralNetworkVisualization() {
+            neuralNetworkElement.innerHTML = '';
+
+            NETWORK_STRUCTURE.forEach((neuronCount, layerIndex) => {
+                const layer = document.createElement('div');
+                layer.className = 'layer';
+
+                for (let i = 0; i < neuronCount; i++) {
+                    const neuron = document.createElement('div');
+                    neuron.className = 'neuron inactive';
+                    neuron.id = `neuron-${layerIndex}-${i}`;
+                    layer.appendChild(neuron);
+                }
+
+                neuralNetworkElement.appendChild(layer);
+            });
+        }
+
+        // Handle file selection
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const csvData = e.target.result;
+                processCSVData(csvData);
+                fileLabel.style.display = 'none';
+            };
+            reader.readAsText(file);
+        }
+
+        // Process CSV data
+        function processCSVData(csvData) {
+            const lines = csvData.split('\n');
+            const headers = lines[0].split(',');
+
+            trainingData = [];
+
+            for (let i = 1; i < lines.length; i++) {
+                if (lines[i].trim() === '') continue;
+
+                const values = lines[i].split(',');
+                const row = [];
+
+                for (let j = 0; j < values.length; j++) {
+                    let value = parseFloat(values[j]);
+                    if (isNaN(value)) value = 0; // Handle empty values
+                    row.push(value);
+                }
+
+                if (row.length === 14) { // 13 inputs + 1 output
+                    trainingData.push(row);
+                }
+            }
+
+            // Normalize data
+            normalizedData = normalizeData(trainingData);
+
+            console.log(`Loaded ${trainingData.length} data samples`);
+        }
+
+        // Normalize data
+        function normalizeData(data) {
+            if (!data || data.length === 0) return [];
+
+            const normalized = [];
+            const numFeatures = data[0].length;
+
+            // Calculate min and max for each feature
+            const mins = Array(numFeatures).fill(Number.MAX_VALUE);
+            const maxs = Array(numFeatures).fill(Number.MIN_VALUE);
+
+            data.forEach(row => {
+                row.forEach((value, index) => {
+                    if (value < mins[index]) mins[index] = value;
+                    if (value > maxs[index]) maxs[index] = value;
+                });
+            });
+
+            // Normalize each value
+            data.forEach(row => {
+                const normalizedRow = [];
+                row.forEach((value, index) => {
+                    const normalizedValue = (value - mins[index]) / (maxs[index] - mins[index] || 1);
+                    normalizedRow.push(normalizedValue);
+                });
+                normalized.push(normalizedRow);
+            });
+
+            return normalized;
+        }
+
+        // Start training
+        function startTraining() {
+            if (!normalizedData || normalizedData.length === 0) {
+                alert('Please load a CSV file first');
+                return;
+            }
+
+            if (isTraining) return;
+
+            isTraining = true;
+            currentEpoch = 0;
+            outputData = [];
+            lossData = [];
+
+            // Initialize neural network
+            neuralNetwork = new NeuralNetwork(NETWORK_STRUCTURE, LEARNING_RATE, ACTIVATION_FUNCTION);
+
+            // Start training loop
+            trainLoop();
+        }
+
+        // Pause training
+        function pauseTraining() {
+            isTraining = false;
+        }
+
+        // Reset training
+        function resetTraining() {
+            isTraining = false;
+            currentEpoch = 0;
+            outputData = [];
+            lossData = [];
+
+            createNeuralNetworkVisualization();
+            drawChart(outputChartElement, outputData, '#ff7700');
+            drawChart(lossChartElement, lossData, '#ff0000');
+
+            updateProgressBars(0, 0);
+        }
+
+        // Training loop
+        function trainLoop() {
+            if (!isTraining || currentEpoch >= EPOCHS) {
+                isTraining = false;
+                return;
+            }
+
+            // Train for one epoch
+            let totalLoss = 0;
+
+            normalizedData.forEach((sample, index) => {
+                const inputs = sample.slice(0, 13);
+                const target = sample[13];
+
+                // Forward propagation
+                const outputs = neuralNetwork.forward(inputs);
+
+                // Update neuron visualization for forward pass
+                updateNeuronVisualization('forward');
+
+                // Calculate loss
+                const loss = Math.pow(target - outputs[outputs.length - 1], 2);
+                totalLoss += loss;
+
+                // Backward propagation
+                neuralNetwork.backward([target]);
+
+                // Update neuron visualization for backward pass
+                updateNeuronVisualization('backward');
+
+                // Reset neuron visualization after a short delay
+                setTimeout(() => {
+                    resetNeuronVisualization();
+                }, 100);
+            });
+
+            // Calculate average loss
+            const avgLoss = totalLoss / normalizedData.length;
+            lossData.push(avgLoss);
+
+            // Get a sample output for visualization
+            const sampleInput = normalizedData[0].slice(0, 13);
+            const sampleOutput = neuralNetwork.forward(sampleInput);
+            outputData.push(sampleOutput[sampleOutput.length - 1]);
+
+            // Update progress
+            currentEpoch++;
+            const accuracy = Math.max(0, 100 - (avgLoss * 100));
+            updateProgressBars(accuracy, (currentEpoch / EPOCHS) * 100);
+
+            // Update charts
+            drawChart(outputChartElement, outputData, '#ff7700');
+            drawChart(lossChartElement, lossData, '#ff0000');
+
+            // Continue training with a delay to make visualization visible
+            setTimeout(trainLoop, 500);
+        }
+
+        // Update neuron visualization
+        function updateNeuronVisualization(phase) {
+            const layers = neuralNetworkElement.children;
+
+            for (let i = 0; i < layers.length; i++) {
+                const neurons = layers[i].children;
+                const randomNeuronIndex = Math.floor(Math.random() * neurons.length);
+
+                if (phase === 'forward') {
+                    neurons[randomNeuronIndex].className = 'neuron forward';
+                } else {
+                    neurons[randomNeuronIndex].className = 'neuron backward';
+                }
+            }
+        }
+
+        // Reset neuron visualization
+        function resetNeuronVisualization() {
+            /*
+            const layers = neuralNetworkElement.children;
+
+            for (let i = 0; i < layers.length; i++) {
+                const neurons = layers[i].children;
+
+                for (let j = 0; j < neurons.length; j++) {
+                    neurons[j].className = 'neuron inactive';
+                }
+            }
+            */
+        }
+
+        // Update progress bars
+        function updateProgressBars(accuracy, epochsProgress) {
+            accuracyBar.style.height = `${accuracy}%`;
+            accuracyText.textContent = `${accuracy.toFixed(1)}%`;
+
+            epochsBar.style.height = `${epochsProgress}%`;
+            epochsText.textContent = `${Math.round(epochsProgress)}%`;
+        }
+
+        // Draw chart
+        function drawChart(canvasElement, data, color) {
+            // In a real implementation, we would use a proper charting library
+            // For simplicity, we'll create a basic canvas-based visualization
+            const width = canvasElement.clientWidth;
+            const height = canvasElement.clientHeight;
+
+            // Create a canvas if it doesn't exist
+            let canvas = canvasElement.querySelector('canvas');
+            if (!canvas) {
+                canvas = document.createElement('canvas');
+                canvasElement.appendChild(canvas);
+            }
+
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+
+            // Clear canvas
+            ctx.fillStyle = 'rgba(51, 17, 0, 0.5)';
+            ctx.fillRect(0, 0, width, height);
+
+            if (data.length === 0) return;
+
+            // Draw grid
+            ctx.strokeStyle = 'rgba(0, 255, 0, 0.2)';
+            ctx.lineWidth = 1;
+
+            // Horizontal grid lines
+            for (let i = 0; i <= 5; i++) {
+                const y = i * (height / 5);
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+
+            // Draw data line
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+
+            const maxValue = Math.max(...data);
+            const minValue = Math.min(...data);
+            const valueRange = maxValue - minValue || 1;
+
+            data.forEach((value, index) => {
+                const x = (index / (data.length - 1 || 1)) * width;
+                const y = height - ((value - minValue) / valueRange) * height;
+
+                if (index === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            });
+
+            ctx.stroke();
+        }
+
+        // Neural Network Implementation
+        class NeuralNetwork {
+            constructor(layers, learningRate, activation) {
+                this.layers = layers;
+                this.learningRate = learningRate;
+                this.activation = activation;
+
+                this.weights = [];
+                this.biases = [];
+
+                // Initialize weights and biases
+                for (let i = 0; i < layers.length - 1; i++) {
+                    const weightMatrix = [];
+                    for (let j = 0; j < layers[i + 1]; j++) {
+                        const row = [];
+                        for (let k = 0; k < layers[i]; k++) {
+                            row.push(Math.random() * 2 - 1); // Random values between -1 and 1
+                        }
+                        weightMatrix.push(row);
+                    }
+                    this.weights.push(weightMatrix);
+
+                    const biasVector = [];
+                    for (let j = 0; j < layers[i + 1]; j++) {
+                        biasVector.push(Math.random() * 2 - 1);
+                    }
+                    this.biases.push(biasVector);
+                }
+            }
+
+            forward(inputs) {
+                let current = inputs;
+                this.activations = [current];
+
+                for (let i = 0; i < this.weights.length; i++) {
+                    const layerOutput = [];
+
+                    for (let j = 0; j < this.weights[i].length; j++) {
+                        let sum = this.biases[i][j];
+
+                        for (let k = 0; k < current.length; k++) {
+                            sum += current[k] * this.weights[i][j][k];
+                        }
+
+                        // Apply activation function (except for output layer)
+                        if (i < this.weights.length - 1) {
+                            layerOutput.push(this.activate(sum));
+                        } else {
+                            layerOutput.push(sum); // Output layer - no activation
+                        }
+                    }
+
+                    current = layerOutput;
+                    this.activations.push(current);
+                }
+
+                return this.activations;
+            }
+
+            backward(targets) {
+                // Calculate errors for output layer
+                const errors = [];
+                const outputLayer = this.activations[this.activations.length - 1];
+
+                for (let i = 0; i < outputLayer.length; i++) {
+                    errors.push(targets[i] - outputLayer[i]);
+                }
+
+                // Backpropagate errors
+                for (let i = this.weights.length - 1; i >= 0; i--) {
+                    const nextErrors = new Array(this.weights[i][0].length).fill(0);
+
+                    for (let j = 0; j < this.weights[i].length; j++) {
+                        const error = errors[j];
+
+                        // Update weights and biases
+                        for (let k = 0; k < this.weights[i][j].length; k++) {
+                            const gradient = error * this.activations[i][k];
+                            this.weights[i][j][k] += this.learningRate * gradient;
+                            nextErrors[k] += this.weights[i][j][k] * error;
+                        }
+
+                        this.biases[i][j] += this.learningRate * error;
+                    }
+
+                    errors.splice(0, errors.length, ...nextErrors);
+                }
+            }
+
+            activate(x) {
+                if (this.activation === 'relu') {
+                    return Math.max(0, x);
+                }
+                return x; // Linear activation as fallback
+            }
+        }
+    </script>
+</body>
+
+</html>
